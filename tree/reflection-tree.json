@@ -1,0 +1,375 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "title": "Daily Reflection Tree",
+    "description": "A fully deterministic end-of-day reflection tool. No LLM at runtime. Every path is auditable. Given the same answers, the employee always receives the same reflection.",
+    "axes": [
+      {
+        "id": "axis1",
+        "name": "Locus",
+        "spectrum": "Victim ↔ Victor",
+        "psychology": "Rotter's Locus of Control (1954) + Dweck's Growth Mindset (2006)",
+        "poles": {
+          "internal": "The employee sees agency in their actions — they navigated the day.",
+          "external": "The employee sees the day as something that happened to them."
+        }
+      },
+      {
+        "id": "axis2",
+        "name": "Orientation",
+        "spectrum": "Entitlement ↔ Contribution",
+        "psychology": "Organ's Organizational Citizenship Behavior (1988) + Campbell's Psychological Entitlement (2004)",
+        "poles": {
+          "contribution": "The employee focused on what they gave — effort, help, initiative.",
+          "entitlement": "The employee focused on what they were owed — credit, recognition, fairness."
+        }
+      },
+      {
+        "id": "axis3",
+        "name": "Radius",
+        "spectrum": "Self-Centric ↔ Altrocentric",
+        "psychology": "Maslow's Self-Transcendence (1969) + Batson's Perspective-Taking (2011)",
+        "poles": {
+          "self": "The employee's frame of concern stayed within their own experience.",
+          "others": "The employee's frame expanded to include colleagues, team, or end users."
+        }
+      }
+    ],
+    "state_schema": {
+      "axis1": { "internal": 0, "external": 0 },
+      "axis2": { "contribution": 0, "entitlement": 0 },
+      "axis3": { "self": 0, "others": 0 },
+      "answers": {}
+    },
+    "signal_rules": {
+      "description": "Each signal tag increments a counter in the state object. Decision nodes compare counters to route the path. Ties are broken in favor of the positive pole to avoid false negatives.",
+      "tie_resolution": "On a tie, route to the internal/contribution/others branch — a tie means the employee is not leaning clearly negative."
+    }
+  },
+
+  "nodes": [
+
+    {
+      "id": "START",
+      "type": "start",
+      "text": "Good evening. You made it to the end of another day. Before you close out — take three minutes. Not to grade yourself. Not to fix anything. Just to see clearly what happened, and how you moved through it.",
+      "next": "A0_OPEN"
+    },
+
+    {
+      "id": "A0_OPEN",
+      "type": "question",
+      "axis": null,
+      "text": "Before we go deeper — how would you describe today in one word?",
+      "store_as": "day_word",
+      "options": [
+        { "text": "Productive", "target": "A1_Q1", "signal": null, "tag": "positive" },
+        { "text": "Tough",       "target": "A1_Q1", "signal": null, "tag": "challenging" },
+        { "text": "Mixed",       "target": "A1_Q1", "signal": null, "tag": "neutral" },
+        { "text": "Draining",    "target": "A1_Q1", "signal": null, "tag": "difficult" }
+      ],
+      "note": "This is a priming question. It sets the emotional anchor for the session. The answer is stored and referenced in later reflections. It does NOT signal any axis — it is observational only."
+    },
+
+    {
+      "id": "A1_Q1",
+      "type": "question",
+      "axis": "axis1",
+      "text": "You described today as '{A0_OPEN.answer}'. When something didn't go as planned — what did you do first?",
+      "options": [
+        { "text": "I paused and asked myself what was still in my control",     "target": "A1_Q2", "signal": "axis1:internal" },
+        { "text": "I felt frustrated and let it derail my focus for a while",  "target": "A1_Q2", "signal": "axis1:external" },
+        { "text": "I moved on without stopping — I just found a workaround",   "target": "A1_Q2", "signal": "axis1:internal" },
+        { "text": "I waited for someone else to step in or for things to shift", "target": "A1_Q2", "signal": "axis1:external" }
+      ],
+      "note": "Option 1 is deliberate, reflective agency. Option 3 is instinctive, action-oriented agency. Both are internal but clearly distinguishable: one stops to think, one just moves. Options 2 and 4 are distinct external patterns: one is emotional reaction (frustration/derailment), the other is passive waiting. A normal person can clearly identify which they did."
+    },
+
+    {
+      "id": "A1_Q2",
+      "type": "question",
+      "axis": "axis1",
+      "text": "When you hit that friction — how did you make sense of it?",
+      "options": [
+        { "text": "As something I could influence, even partially",                    "target": "A1_Q3", "signal": "axis1:internal" },
+        { "text": "As circumstances mostly beyond what I could change",               "target": "A1_Q3", "signal": "axis1:external" },
+        { "text": "As a problem I could solve by bringing in the right people",       "target": "A1_Q3", "signal": "axis1:internal" },
+        { "text": "As bad luck — timing, other people, or factors outside my control", "target": "A1_Q3", "signal": "axis1:external" }
+      ],
+      "note": "Option 3 was reworded from 'I needed to ask for help' (which feels like weakness/external to most people) to 'I could solve it by bringing in the right people' — which makes the internal agency explicit. Both options 1 and 3 are internal but clearly different: option 1 is independent problem-solving, option 3 is knowing when to leverage others as a deliberate strategy."
+    },
+
+    {
+      "id": "A1_Q3",
+      "type": "question",
+      "axis": "axis1",
+      "text": "Looking back now — was there a moment today where you had more choice than you realized at the time?",
+      "options": [
+        { "text": "Yes — I can see it now, even if I missed it then",       "target": "A1_D1", "signal": "axis1:internal" },
+        { "text": "Maybe — it's not fully clear to me yet",                 "target": "A1_D1", "signal": null },
+        { "text": "Probably not — the constraints were genuinely real",     "target": "A1_D1", "signal": "axis1:external" },
+        { "text": "No — the situation was out of my hands entirely",        "target": "A1_D1", "signal": "axis1:external" }
+      ],
+      "note": "This third question adds depth to Axis 1 by asking for retrospective self-awareness — not just in-the-moment reaction. It distinguishes people who can audit their own agency from those who cannot."
+    },
+
+    {
+      "id": "A1_D1",
+      "type": "decision",
+      "axis": "axis1",
+      "conditions": [
+        {
+          "if": "axis1.internal > axis1.external",
+          "target": "A1_REF_INT",
+          "label": "Internal locus dominant"
+        },
+        {
+          "if": "axis1.internal == axis1.external",
+          "target": "A1_REF_INT",
+          "label": "Tie — resolved toward internal (not a clear external lean)",
+          "note": "A tie means the employee is not clearly externalizing. We do not route a neutral response to the negative pole."
+        },
+        {
+          "if": "axis1.external > axis1.internal",
+          "target": "A1_REF_EXT",
+          "label": "External locus dominant"
+        }
+      ]
+    },
+
+    {
+      "id": "A1_REF_INT",
+      "type": "reflection",
+      "axis": "axis1",
+      "text": "Even on a '{A0_OPEN.answer}' day, you stayed in contact with your own choices. That's not optimism — it's a skill. Recognizing your agency, even partially, is how problems get smaller over time rather than larger.",
+      "next": "BRIDGE_1_2"
+    },
+
+    {
+      "id": "A1_REF_EXT",
+      "type": "reflection",
+      "axis": "axis1",
+      "text": "On a '{A0_OPEN.answer}' day, it makes sense that things felt like they were happening to you rather than being shaped by you. That's not wrong — it's honest. But somewhere in today, there was at least one decision you made. That decision matters, even if it was small.",
+      "next": "BRIDGE_1_2"
+    },
+
+    {
+      "id": "BRIDGE_1_2",
+      "type": "bridge",
+      "text": "You just described how you experienced agency today. Now a harder question: regardless of what the day gave you — what did you give back into it?",
+      "next": "A2_Q1",
+      "note": "Cross-axis continuity: the bridge explicitly names what Axis 1 surfaced (agency/experience) and pivots toward what Axis 2 will surface (contribution/orientation). The word 'regardless' is deliberate — it forces the employee to separate their effort from their circumstances."
+    },
+
+    {
+      "id": "A2_Q1",
+      "type": "question",
+      "axis": "axis2",
+      "text": "Think of a moment today where someone needed something — not formally, just visibly. What did you do?",
+      "options": [
+        { "text": "I noticed and stepped in, even though it wasn't my role",     "target": "A2_Q2", "signal": "axis2:contribution" },
+        { "text": "I noticed, but I was too deep in my own work to act on it",   "target": "A2_Q2", "signal": "axis2:entitlement" },
+        { "text": "I didn't notice — I was focused elsewhere",                  "target": "A2_Q2", "signal": "axis2:entitlement" },
+        { "text": "I reached out first — before they had to ask",               "target": "A2_Q2", "signal": "axis2:contribution" }
+      ],
+      "note": "Psychological tension is built into options B and C. Option B is the hardest to select — it requires admitting you saw a need and chose not to act. Option C is the easier version of the same truth. This distinction surfaces the gap between awareness and action, which is where entitlement lives. 'I did my work and stayed out of others' way' was removed because it contains no tension — it is self-exonerating by framing."
+    },
+
+    {
+      "id": "A2_Q2",
+      "type": "question",
+      "axis": "axis2",
+      "discomfort_node": true,
+      "text": "Here's an uncomfortable one. Is there someone today who needed more from you than you gave — and you knew it at the time?",
+      "options": [
+        { "text": "Yes — and I chose my own work over it",                      "target": "A2_Q3", "signal": "axis2:entitlement" },
+        { "text": "Yes — but I genuinely didn't have capacity",                "target": "A2_Q3", "signal": null },
+        { "text": "No — I gave what I had and it was enough",                  "target": "A2_Q3", "signal": "axis2:contribution" },
+        { "text": "I don't think anyone needed more — but I'm not sure I'd know", "target": "A2_Q3", "signal": "axis2:entitlement" }
+      ],
+      "note": "This is the deliberate discomfort node. The question doesn't ask what you did — it asks whether you knew someone needed more and chose not to give it. Option A forces full acknowledgment of the choice. Option D is the most psychologically revealing — it captures the person who contributed to blind spots rather than conscious choices. Option B is the only truly exonerating answer and it carries no signal. A person who picks B is genuinely capacity-constrained, not avoidant."
+    },
+
+    {
+      "id": "A2_Q3",
+      "type": "question",
+      "axis": "axis2",
+      "text": "At the end of the day, what kept surfacing in your mind?",
+      "options": [
+        { "text": "Something I finished, solved, or moved forward",                         "target": "A2_D1", "signal": "axis2:contribution" },
+        { "text": "A moment where I helped someone and it landed well",                     "target": "A2_D1", "signal": "axis2:contribution" },
+        { "text": "The effort I put in that nobody seemed to notice or acknowledge",        "target": "A2_D1", "signal": "axis2:entitlement" },
+        { "text": "Frustration that I was judged on outcomes I didn't fully control",       "target": "A2_D1", "signal": "axis2:entitlement" }
+      ],
+      "note": "Options 3 and 4 were previously 'Recognition I deserved' and 'gap between what I did and what others expected' — easy to confuse. Now option 3 is clearly about unacknowledged effort (credit-seeking), and option 4 is about unfair measurement (judgment-resentment). These are different entitlement patterns. A normal person can identify which one was looping in their head."
+    },
+
+    {
+      "id": "A2_D1",
+      "type": "decision",
+      "axis": "axis2",
+      "conditions": [
+        {
+          "if": "axis2.contribution > axis2.entitlement",
+          "target": "A2_REF_CONTRIB",
+          "label": "Contribution dominant"
+        },
+        {
+          "if": "axis2.contribution == axis2.entitlement",
+          "target": "A2_REF_CONTRIB",
+          "label": "Tie — resolved toward contribution",
+          "note": "A tie here means the person isn't clearly entitlement-oriented. We avoid labeling ambiguity as negative."
+        },
+        {
+          "if": "axis2.entitlement > axis2.contribution",
+          "target": "A2_REF_ENTITLE",
+          "label": "Entitlement dominant"
+        }
+      ]
+    },
+
+    {
+      "id": "A2_REF_CONTRIB",
+      "type": "reflection",
+      "axis": "axis2",
+      "text": "Your focus today stayed on what you were giving — not what you were owed. That's not a small thing. Contribution is invisible when it's happening, but it's the exact thing that makes teams function and environments worth working in.",
+      "next": "BRIDGE_2_3"
+    },
+
+    {
+      "id": "A2_REF_ENTITLE",
+      "type": "reflection",
+      "axis": "axis2",
+      "text": "Today, your attention drifted toward what was missing — the recognition, the fairness, the reciprocity. That's human, especially on hard days. The interesting question isn't whether that's right or wrong — it's whether what you gave today was the version of yourself you'd choose to have given.",
+      "next": "BRIDGE_2_3"
+    },
+
+    {
+      "id": "BRIDGE_2_3",
+      "type": "bridge",
+      "text": "You just looked at what you gave — and what you held back. Now the final question underneath that: who were you actually oriented toward today? Because effort without direction is just motion.",
+      "next": "A3_Q1",
+      "note": "Cross-axis continuity: the bridge names what Axis 2 surfaced (giving/holding back) and reframes it with Axis 3's real question — not the quantity of effort, but its direction. The phrase 'effort without direction is just motion' is deliberately pointed, not comforting."
+    },
+
+    {
+      "id": "A3_Q1",
+      "type": "question",
+      "axis": "axis3",
+      "text": "When today got difficult — who came to mind? Not who helped you, but who you were thinking about.",
+      "options": [
+        { "text": "Mostly myself — my stress, my workload, my situation",   "target": "A3_Q2", "signal": "axis3:self" },
+        { "text": "A specific colleague who had it harder than me",         "target": "A3_Q2", "signal": "axis3:others" },
+        { "text": "My team — we were all in it together",                  "target": "A3_Q2", "signal": "axis3:others" },
+        { "text": "The end user or customer we're ultimately serving",     "target": "A3_Q2", "signal": "axis3:others" }
+      ],
+      "note": "Options deliberately progress from narrow (self) to wide (user/customer). Unlike Axis 1 and 2, the first option signals 'self' and only one of four options does — this reflects the natural reality that most people tend inward under pressure."
+    },
+
+    {
+      "id": "A3_Q2",
+      "type": "question",
+      "axis": "axis3",
+      "text": "By the end of the day — what felt most meaningful to you?",
+      "options": [
+        { "text": "My own output — what I personally completed",                     "target": "A3_Q3", "signal": "axis3:self" },
+        { "text": "A moment where I made someone else's work or day easier",         "target": "A3_Q3", "signal": "axis3:others" },
+        { "text": "The team or project moving forward — not just my piece of it",    "target": "A3_Q3", "signal": "axis3:others" },
+        { "text": "Honestly, just getting through it — survival was the goal",       "target": "A3_Q3", "signal": "axis3:self" }
+      ],
+      "note": "Option 3 was previously 'Progress toward something bigger than today's tasks' — ambiguous because a person could mean personal career growth (self) or collective mission (others). Reworded to 'the team or project moving forward — not just my piece' which is explicitly outward-facing. A normal person can now clearly tell: if they're thinking about their own piece, option 1. If they're thinking about the collective, option 3."
+    },
+
+    {
+      "id": "A3_Q3",
+      "type": "question",
+      "axis": "axis3",
+      "text": "If you had to honestly describe your impact on one other person today — what fits best?",
+      "options": [
+        { "text": "I made their work or day easier in some concrete way",                          "target": "A3_D1", "signal": "axis3:others" },
+        { "text": "I was neutral — we operated mostly independently today",                        "target": "A3_D1", "signal": null },
+        { "text": "I was too absorbed in my own work to register their experience",                "target": "A3_D1", "signal": "axis3:self" },
+        { "text": "I may have added friction to their day — not intentionally, but honestly",     "target": "A3_D1", "signal": null }
+      ],
+      "note": "Options 3 and 4 previously both signalled axis3:self, which was unfair — they describe very different situations. Option 3 (absorbed, didn't notice) = self-focus pattern → axis3:self. Option 4 (may have caused friction) = unintentional harm, not self-focus — this is a distinct psychological state that shouldn't be collapsed into the same pole. Now option 4 carries null signal. The honest discomfort of option 4 is preserved, but it no longer mislabels someone as self-centric just because they had a bad interaction."
+    },
+
+    {
+      "id": "A3_D1",
+      "type": "decision",
+      "axis": "axis3",
+      "conditions": [
+        {
+          "if": "axis3.others > axis3.self",
+          "target": "A3_REF_WIDE",
+          "label": "Altrocentric dominant"
+        },
+        {
+          "if": "axis3.others == axis3.self",
+          "target": "A3_REF_MID",
+          "label": "Tie — route to middle reflection",
+          "note": "A tie on Axis 3 is meaningful — it reflects someone genuinely balanced between self and others. This warrants its own distinct reflection rather than being collapsed into either pole."
+        },
+        {
+          "if": "axis3.self > axis3.others",
+          "target": "A3_REF_SELF",
+          "label": "Self-centric dominant"
+        }
+      ]
+    },
+
+    {
+      "id": "A3_REF_WIDE",
+      "type": "reflection",
+      "axis": "axis3",
+      "text": "Your frame expanded today — beyond your own workload and into the experience of others. That's not a natural default for most people under pressure. When it happens, it usually means the day had meaning that went beyond what shows up in your task list.",
+      "next": "SUMMARY"
+    },
+
+    {
+      "id": "A3_REF_MID",
+      "type": "reflection",
+      "axis": "axis3",
+      "text": "You were present to both your own needs and those of others today. That balance is harder to hold than it sounds — the pressure to collapse entirely inward is real. The fact that you stayed aware of both is itself something worth noticing.",
+      "next": "SUMMARY"
+    },
+
+    {
+      "id": "A3_REF_SELF",
+      "type": "reflection",
+      "axis": "axis3",
+      "text": "Today's frame was close in — your own work, your own stress, your own situation. That's not wrong, especially on a '{A0_OPEN.answer}' day. But it's worth asking: was there someone nearby today whose experience you didn't fully register? Not as a critique — just as a question to carry into tomorrow.",
+      "next": "SUMMARY"
+    },
+
+    {
+      "id": "SUMMARY",
+      "type": "summary",
+      "interpolation_fields": ["A0_OPEN.answer", "axis1.dominant", "axis2.dominant", "axis3.dominant"],
+      "text": "You called today '{A0_OPEN.answer}'.\n\nHere's what the last few minutes actually revealed:\n\nAgency — {axis1.dominant}. That means today, you were {axis1.dominant_description}.\n\nContribution — {axis2.dominant}. That means your attention was on {axis2.dominant_description}.\n\nRadius — {axis3.dominant}. That means when it mattered, {axis3.dominant_description}.\n\nThese three are rarely independent. The person who sees no agency often stops contributing. The person who stops contributing often stops seeing others. And the person who stops seeing others often loses the sense of meaning that would restore their agency.\n\nThe question isn't what kind of day today was. It's whether the pattern you just described is the one you'd consciously choose.",
+      "interpolation_map": {
+        "axis1.dominant_description": {
+          "internal": "navigating, not just reacting",
+          "external": "more reactive than you might have intended"
+        },
+        "axis2.dominant_description": {
+          "contribution": "what you could give, not what you were owed",
+          "entitlement": "what was missing more than what you were building"
+        },
+        "axis3.dominant_description": {
+          "others": "others were in your frame of concern, not just you",
+          "self": "your own experience occupied most of the frame"
+        }
+      },
+      "next": "END",
+      "note": "The summary is deliberately cross-axis: it names all three dominants, then shows how they are causally linked in a chain. The final line — 'whether the pattern you just described is the one you'd consciously choose' — is the confronting close. It doesn't judge. It simply holds the mirror and asks if this was chosen or default."
+    },
+
+    {
+      "id": "END",
+      "type": "end",
+      "text": "That's enough for today. The point of this isn't to fix anything tonight — it's to see clearly. See you tomorrow."
+    }
+
+  ]
+}
